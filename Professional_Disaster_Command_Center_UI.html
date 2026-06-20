@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GUARDIAN-X1 COMMAND CENTER</title>
+    <!-- FontAwesome for Professional Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts for Tech/EOC aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #030712;
+            --card-bg: rgba(11, 22, 44, 0.65);
+            --card-border: rgba(0, 242, 254, 0.25);
+            --cyan-glow: #00f2fe;
+            --text-color: #f1f5f9;
+            --danger-red: #ef4444;
+            --warning-orange: #f59e0b;
+            --success-green: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(rgba(18, 24, 38, 0.4) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(18, 24, 38, 0.4) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--text-color);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        /* --- SCANLINE EFFECT --- */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 999;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        /* --- STARTUP ANIMATION OVERLAY --- */
+        #boot-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #020612;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .boot-logo {
+            font-size: 3.5rem;
+            color: var(--cyan-glow);
+            text-shadow: 0 0 25px rgba(0, 242, 254, 0.6);
+            margin-bottom: 20px;
+            letter-spacing: 8px;
+            font-weight: 700;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        .boot-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 242, 254, 0.2);
+        }
+        .boot-progress {
+            width: 0%;
+            height: 100%;
+            background: var(--cyan-glow);
+            box-shadow: 0 0 15px var(--cyan-glow);
+            animation: load 2.2s forwards cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+
+        @keyframes load { to { width: 100%; } }
+        @keyframes pulse { 0%, 100% { opacity: 0.5; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1); } }
+
+        /* --- HEADER --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            backdrop-filter: blur(12px);
+            margin-bottom: 20px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+        .title-area h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            color: var(--cyan-glow);
+            text-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+            font-weight: 700;
+        }
+        .title-area span {
+            font-size: 0.95rem;
+            letter-spacing: 3px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+        .bt-connect-btn {
+            background: transparent;
+            border: 1px solid var(--cyan-glow);
+            color: var(--cyan-glow);
+            padding: 10px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .bt-connect-btn:hover {
+            background: rgba(0, 242, 254, 0.15);
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+            transform: translateY(-1px);
+        }
+
+        /* --- GRID SYSTEM --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 20px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: border-color 0.3s, transform 0.3s;
+        }
+        .card:hover {
+            border-color: rgba(0, 242, 254, 0.45);
+        }
+        .card-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            color: var(--cyan-glow);
+            margin-bottom: 18px;
+            border-bottom: 1px solid rgba(0, 242, 254, 0.15);
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        /* Grid Layout Sizes */
+        .col-3 { grid-column: span 3; }
+        .col-4 { grid-column: span 4; }
+        .col-5 { grid-column: span 5; }
+        .col-6 { grid-column: span 6; }
+        .col-12 { grid-column: span 12; }
+
+        /* --- DATA ROWS --- */
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            font-size: 1.15rem;
+        }
+        .data-label { color: #94a3b8; }
+        .data-value { font-weight: 700; color: #fff;}
+        .status-online { color: var(--success-green); text-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+        
+        /* --- DYNAMIC SVG METERS --- */
+        .gauge-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 12px 0;
+        }
+        .circular-gauge {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+        .circular-gauge svg {
+            width: 100px;
+            height: 100px;
+            transform: rotate(-90deg);
+        }
+        .circular-gauge circle {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke-width: 7;
+            stroke-linecap: round;
+        }
+        .circular-gauge .bg-circle { stroke: rgba(255,255,255,0.04); }
+        .circular-gauge .fg-circle {
+            stroke: var(--cyan-glow);
+            stroke-dasharray: 251.2;
+            stroke-dashoffset: 251.2;
+            transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .gauge-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            text-align: center;
+            font-weight: 700;
+        }
+        .gauge-desc {
+            font-size: 0.65rem;
+            color: #64748b;
+            display: block;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        /* --- TELEMETRY DRIVE SYSTEM --- */
+        .drive-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        .joystick-pad {
+            position: relative;
+            width: 170px;
+            height: 170px;
+            background: rgba(0,0,0,0.4);
+            border: 2px dashed rgba(0, 242, 254, 0.15);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .joystick-btn {
+            position: absolute;
+            background: rgba(16, 29, 56, 0.8);
+            border: 1px solid var(--card-border);
+            color: var(--text-color);
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-size: 1.1rem;
+            touch-action: manipulation;
+        }
+        .joystick-btn:hover {
+            border-color: var(--cyan-glow);
+            color: var(--cyan-glow);
+        }
+        
+        /* State style for both keypress and mouse active clicks */
+        .joystick-btn.active-key, .joystick-btn:active,
+        .action-btn.active-key, .action-btn:active {
+            background: var(--cyan-glow) !important;
+            color: #030712 !important;
+            box-shadow: 0 0 20px var(--cyan-glow) !important;
+            border-color: var(--cyan-glow) !important;
+        }
+        .joy-up { top: 6px; }
+        .joy-down { bottom: 6px; }
+        .joy-left { left: 6px; }
+        .joy-right { right: 6px; }
+        .joy-stop { 
+            position: relative; 
+            width: 56px; height: 56px; 
+            background: var(--danger-red); 
+            border: none; color: white; 
+            font-weight: 700; border-radius: 50%;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            transition: transform 0.1s;
+        }
+        .joy-stop:active { transform: scale(0.95); }
+
+        .slider-container {
+            width: 100%;
+        }
+        .speed-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            outline: none;
+        }
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px; height: 20px;
+            background: var(--cyan-glow);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--cyan-glow);
+            transition: transform 0.1s;
+        }
+        .speed-slider::-webkit-slider-thumb:active { transform: scale(1.2); }
+
+        /* --- CONTROL MATRIX --- */
+        .btn-matrix {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .action-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            color: var(--text-color);
+            padding: 14px;
+            border-radius: 8px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .action-btn:hover {
+            border-color: var(--cyan-glow);
+            background: rgba(0, 242, 254, 0.04);
+        }
+        .action-btn.active {
+            background: rgba(0, 242, 254, 0.16);
+            border-color: var(--cyan-glow);
+            color: var(--cyan-glow);
+            text-shadow: 0 0 8px rgba(0, 242, 254, 0.4);
+        }
+
+        /* --- RADAR SYSTEMS --- */
+        .radar-box {
+            position: relative;
+            width: 100%;
+            height: 180px;
+            background: radial-gradient(circle, rgba(0,242,254,0.07) 0%, transparent 75%);
+            border: 1px solid rgba(0,242,254,0.12);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .radar-sweep {
+            position: absolute;
+            width: 220%; height: 220%;
+            background: conic-gradient(from 0deg, rgba(0,242,254,0.2) 0deg, transparent 85deg);
+            animation: sweep 3.5s linear infinite;
+            transform-origin: center;
+        }
+        .radar-circle {
+            position: absolute;
+            border: 1px dashed rgba(0,242,254,0.25);
+            border-radius: 50%;
+        }
+        @keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* --- ALERT ALARM BANNER --- */
+        .warning-light {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid var(--danger-red);
+            color: var(--danger-red);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            animation: flash 0.8s infinite alternate;
+            display: none;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+        }
+        @keyframes flash { from { opacity: 0.3; } to { opacity: 1; } }
+
+        /* --- STRATEGIC EMERGENCY SWITCHES --- */
+        .emergency-matrix {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+        }
+        .emergency-btn {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 16px 8px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+        .emergency-btn:hover {
+            background: var(--danger-red);
+            color: white;
+            box-shadow: 0 0 20px var(--danger-red);
+            border-color: var(--danger-red);
+        }
+        .emergency-btn.sos-active {
+            background: var(--danger-red);
+            color: white;
+            animation: flash 0.4s infinite alternate;
+            box-shadow: 0 0 25px var(--danger-red);
+        }
+
+        /* --- MISSION EVENT LOGGER --- */
+        .log-box {
+            background: rgba(2, 6, 23, 0.7);
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: 8px;
+            height: 135px;
+            overflow-y: auto;
+            padding: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+        .log-line { margin-bottom: 6px; display: flex; }
+        .log-time { color: var(--cyan-glow); margin-right: 12px; font-weight: bold; shrink: 0; }
+
+        /* --- VIDEO PANELS --- */
+        .placeholder-feed {
+            background: radial-gradient(circle, rgba(15, 23, 42, 0.6) 0%, rgba(2, 6, 23, 0.9) 100%);
+            height: 130px;
+            border-radius: 8px;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            color: #475569;
+            border: 1px dashed rgba(255,255,255,0.08);
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        /* --- RESPONSIVE BREAKPOINTS --- */
+        @media (max-width: 1024px) {
+            .col-3, .col-4, .col-5, .col-6 { grid-column: span 6; }
+            .emergency-matrix { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .col-3, .col-4, .col-5, .col-6 { grid-column: span 12; }
+            header { flex-direction: column; gap: 15px; text-align: center; }
+            .emergency-matrix { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- STARTUP LOADING SCREEN -->
+    <div id="boot-screen">
+        <div class="boot-logo">GUARDIAN-X1</div>
+        <div style="color: #475569; font-size: 0.85rem; margin-bottom: 12px; letter-spacing: 2px;">INITIALIZING EOC SECURE STREAM</div>
+        <div class="boot-bar"><div class="boot-progress"></div></div>
+    </div>
+
+    <!-- HEADER BLOCK -->
+    <header>
+        <div class="title-area">
+            <h1>GUARDIAN-X1 COMMAND CENTER</h1>
+            <span>SMART WAR AFFECTED PEOPLE RESCUE COMMAND CENTRE</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 25px;">
+            <div style="text-align: right;">
+                <div id="digital-clock">00:00:00</div>
+                <div style="font-size: 0.75rem; color:#64748b; letter-spacing: 1.5px; font-weight:700;">LOCAL TELEMETRY SYNC</div>
+            </div>
+            <button class="bt-connect-btn" id="bt-btn" onclick="connectBluetooth()">
+                <i class="fa-solid fa-signal"></i> CONNECT HC-05
+            </button>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        
+        <!-- 🛰 MISSION CONTROL -->
+        <div class="card col-4">
+            <div class="card-title"><i class="fa-solid fa-satellite-dish"></i> Mission Control</div>
+            <div class="data-row">
+                <span class="data-label">Vehicle Status</span>
+                <span class="data-value status-online" id="status-txt">ONLINE</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">Mission ID</span>
+                <span class="data-value" style="color:var(--cyan-glow)">DRS-2026-X1</span>
+            </div>
+            <div class="gauge-container">
+                <div class="circular-gauge">
+                    <svg><circle class="bg-circle" cx="50" cy="50" r="40"/><circle class="fg-circle" id="bat-gauge" cx="50" cy="50" r="40"/></svg>
+                    <div class="gauge-text"><span id="bat-txt">0</span>%<span class="gauge-desc">BATTERY</span></div>
+                </div>
+                <div class="circular-gauge">
+                    <svg><circle class="bg-circle" cx="50" cy="50" r="40"/><circle class="fg-circle" id="sig-gauge" cx="50" cy="50" r="40" style="stroke: var(--warning-orange);"/></svg>
+                    <div class="gauge-text"><span id="sig-txt">0</span>%<span class="gauge-desc">SIGNAL</span></div>
+                </div>
+            </div>
+            <div class="data-row" style="margin-top: 5px;">
+                <span class="data-label"><i class="fa-regular fa-clock"></i> Mission Timer</span>
+                <span class="data-value" id="mission-timer" style="font-family: 'Orbitron'; color: var(--cyan-glow);">00:00</span>
+            </div>
+        </div>
+
+        <!-- 📡 SENSOR DASHBOARD -->
+        <div class="card col-4">
+            <div class="card-title"><i class="fa-solid fa-gauge-high"></i> Sensor Dashboard</div>
+            <div class="warning-light" id="collision-alert">COLLISION WARNING - OBSTACLE CLOSE</div>
+            <div class="data-row" style="margin-top: 5px;">
+                <span class="data-label">Front Range</span>
+                <span class="data-value" id="front-row"><span id="dist-front">--</span> cm</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">Left Range</span>
+                <span class="data-value"><span id="dist-left">120</span> cm</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">Right Range</span>
+                <span class="data-value"><span id="dist-right">88</span> cm</span>
+            </div>
+            <div class="data-row">
+                <span class="data-label">System Health</span>
+                <span class="data-value" style="color: var(--success-green)">NOMINAL</span>
+            </div>
+            <div class="data-row" style="font-size: 0.95rem; opacity: 0.5;">
+                <span><i class="fa-solid fa-fire"></i> Fire Monitor (Future)</span>
+                <span>STANDBY</span>
+            </div>
+            <div class="data-row" style="font-size: 0.95rem; opacity: 0.5;">
+                <span><i class="fa-solid fa-water"></i> Flood Monitor (Future)</span>
+                <span>STANDBY</span>
+            </div>
+        </div>
+
+        <!-- 🚗 DRIVE CONTROL -->
+        <div class="card col-4">
+            <div class="card-title"><i class="fa-solid fa-gamepad"></i> Drive Control <span style="font-size:0.75rem; color:#64748b; margin-left:auto;">[WASD Hold]</span></div>
+            <div class="drive-container">
+                <div class="joystick-pad">
+                    <!-- Added both Mouse and Touch Press/Release Event Listeners to buttons -->
+                    <button class="joystick-btn joy-up" id="key-W" 
+                            onmousedown="startDrive('F')" onmouseup="stopDrive()" 
+                            ontouchstart="startDrive('F')" ontouchend="stopDrive()"><i class="fa-solid fa-chevron-up"></i></button>
+                    <button class="joystick-btn joy-left" id="key-A" 
+                            onmousedown="startDrive('L')" onmouseup="stopDrive()" 
+                            ontouchstart="startDrive('L')" ontouchend="stopDrive()"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button class="joy-stop" id="key-S" onclick="sendCommand('S')">STOP</button>
+                    <button class="joystick-btn joy-right" id="key-D" 
+                            onmousedown="startDrive('R')" onmouseup="stopDrive()" 
+                            ontouchstart="startDrive('R')" ontouchend="stopDrive()"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button class="joystick-btn joy-down" id="key-X" 
+                            onmousedown="startDrive('B')" onmouseup="stopDrive()" 
+                            ontouchstart="startDrive('B')" ontouchend="stopDrive()"><i class="fa-solid fa-chevron-down"></i></button>
+                </div>
+                <div class="slider-container">
+                    <div class="data-row" style="font-size: 0.95rem; margin-bottom: 6px;">
+                        <span>Velocity Scale</span>
+                        <span id="speed-val" style="color: var(--cyan-glow)">75%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="75" class="speed-slider" id="speedSlider" oninput="updateSpeed(this.value)">
+                </div>
+            </div>
+        </div>
+
+        <!-- 🚨 RESCUE OPERATIONS -->
+        <div class="card col-5">
+            <div class="card-title"><i class="fa-solid fa-kit-medical"></i> Rescue Operations Actuators</div>
+            <div class="btn-matrix">
+                <button class="action-btn" onclick="sendCommand('U')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Raise Ladder</button>
+                <button class="action-btn" onclick="sendCommand('D')"><i class="fa-solid fa-arrow-down-to-bracket"></i> Lower Ladder</button>
+                <button class="action-btn" id="btn-light" onclick="toggleState('W', 'btn-light')"><i class="fa-solid fa-lightbulb"></i> Headlight</button>
+                <button class="action-btn" id="btn-beacon" onclick="toggleState('X', 'btn-beacon')"><i class="fa-solid fa-triangle-exclamation"></i> Beacon</button>
+                <button class="action-btn" onclick="sendCommand('H')"><i class="fa-solid fa-volume-high"></i> Horn Trigger</button>
+                <button class="action-btn" id="btn-nav" style="border-color: var(--success-green);" onclick="toggleState('A', 'btn-nav')"><i class="fa-solid fa-robot"></i> Auto-Nav</button>
+            </div>
+        </div>
+
+        <!-- 🗺 NAVIGATION -->
+        <div class="card col-4">
+            <div class="card-title"><i class="fa-solid fa-compass"></i> Navigation & Localization</div>
+            <div class="radar-box">
+                <div class="radar-sweep"></div>
+                <div class="radar-circle" style="width: 40px; height: 40px;"></div>
+                <div class="radar-circle" style="width: 100px; height: 100px;"></div>
+                <div class="radar-circle" style="width: 160px; height: 160px;"></div>
+                <div style="position: absolute; color: var(--cyan-glow); font-size: 1.5rem; text-shadow: 0 0 10px var(--cyan-glow);"><i class="fa-solid fa-crosshairs"></i></div>
+            </div>
+            <div class="data-row" style="margin-top: 10px; margin-bottom: 0;">
+                <span class="data-label">Heading Vector</span>
+                <span class="data-value">184° NNE</span>
+            </div>
+        </div>
+
+        <!-- 🚑 PAYLOAD METRICS -->
+        <div class="card col-3">
+            <div class="card-title"><i class="fa-solid fa-box-open"></i> Payload Metrics</div>
+            <div class="data-row">
+                <span>Rations Fleet</span>
+                <span style="color: var(--success-green)">SECURED</span>
+            </div>
+            <div class="data-row">
+                <span>Medical Kit</span>
+                <span style="color: var(--success-green)">SECURED</span>
+            </div>
+            <div class="data-row">
+                <span>Rescue Anchor</span>
+                <span style="color: var(--success-green)">READY</span>
+            </div>
+            <div class="data-row">
+                <span>Inflatable Boat</span>
+                <span style="color: var(--warning-orange)">DEPLOYED</span>
+            </div>
+        </div>
+
+        <!-- 🚨 EMERGENCY STRATEGIC CONTROLS -->
+        <div class="card col-12">
+            <div class="card-title" style="color: var(--danger-red); border-color: rgba(239,68,68,0.25)">
+                <i class="fa-solid fa-circle-exclamation"></i> Emergency Strategic Reconfigurations
+            </div>
+            <div class="emergency-matrix">
+                <button class="emergency-btn" id="sos-btn" onclick="triggerSOS()">🟥 SOS KILL ALL</button>
+                <button class="emergency-btn" onclick="setMode('Medical Mode')"><i class="fa-solid fa-ambulance"></i> MEDICAL</button>
+                <button class="emergency-btn" onclick="setMode('Fire Rescue')"><i class="fa-solid fa-fire-extinguisher"></i> FIRE RESCUE</button>
+                <button class="emergency-btn" onclick="setMode('Flood Operation')"><i class="fa-solid fa-life-ring"></i> FLOOD OP</button>
+                <button class="emergency-btn" onclick="setMode('Earthquake Mode')"><i class="fa-solid fa-house-crack"></i> QUAKE STRAT</button>
+            </div>
+        </div>
+
+        <!-- 🎥 LIVE PANELS -->
+        <div class="card col-6">
+            <div class="card-title"><i class="fa-solid fa-video"></i> Strategic Telemetry Feeds</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="placeholder-feed"><i class="fa-solid fa-camera fa-lg"></i><span>ESP32-CAM [STREAM OFFLINE]</span></div>
+                <div class="placeholder-feed"><i class="fa-solid fa-helicopter fa-lg"></i><span>DRONE STRAT [STANDBY]</span></div>
+            </div>
+        </div>
+
+        <!-- 📊 DIAGNOSTICS & LOGS -->
+        <div class="card col-6">
+            <div class="card-title"><i class="fa-solid fa-microchip"></i> Hardware Topology & Logs</div>
+            <div style="display: grid; grid-template-columns: 1.14fr 2fr; gap: 15px;">
+                <div style="font-size: 0.9rem; line-height: 1.5;">
+                    <div>Motor 1 Core: <span style="color:var(--success-green)">NOMINAL</span></div>
+                    <div>Motor 2 Core: <span style="color:var(--success-green)">NOMINAL</span></div>
+                    <div>Motor 3 Core: <span style="color:var(--success-green)">NOMINAL</span></div>
+                    <div>Motor 4 Core: <span style="color:var(--success-green)">NOMINAL</span></div>
+                    <div>Servo Node: <span>90° STABLE</span></div>
+                    <div>Core MCU: <span style="color:var(--cyan-glow)">ATmega328P</span></div>
+                </div>
+                <div>
+                    <div class="log-box" id="logBox">
+                        <div class="log-line"><span class="log-time">00:00:00</span>[SYS] Core Init Successful.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CORE INTERFACE LOGIC & HARDWARE TELEMETRY BINDINGS -->
+    <script>
+        // Smooth system startup execution
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('boot-screen').style.opacity = 0;
+                setTimeout(() => {
+                    document.getElementById('boot-screen').style.display = 'none';
+                    animateGauge('bat-gauge', 'bat-txt', 92);
+                    animateGauge('sig-gauge', 'sig-txt', 78);
+                }, 800);
+                startMissionTimer();
+            }, 2200);
+        });
+
+        // Sync UTC System Clock
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('digital-clock').innerText = now.toTimeString().split(' ')[0];
+        }, 1000);
+
+        // Mission Elapsed Timer Engine
+        let elapsedSeconds = 0;
+        function startMissionTimer() {
+            setInterval(() => {
+                elapsedSeconds++;
+                const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+                const secs = String(elapsedSeconds % 60).padStart(2, '0');
+                document.getElementById('mission-timer').innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        // SVG gauge animator loop
+        function animateGauge(gaugeId, textId, targetValue) {
+            const circle = document.getElementById(gaugeId);
+            const text = document.getElementById(textId);
+            let current = 0;
+            const step = () => {
+                if (current <= targetValue) {
+                    text.innerText = current;
+                    const offset = 251.2 - (251.2 * current) / 100;
+                    circle.style.strokeDashoffset = offset;
+                    current++;
+                    requestAnimationFrame(step);
+                }
+            };
+            requestAnimationFrame(step);
+        }
+
+        // Live Event Output Handler
+        function logEvent(message) {
+            const logBox = document.getElementById('logBox');
+            const timestamp = new Date().toTimeString().split(' ')[0];
+            logBox.innerHTML += `<div class="log-line"><span class="log-time">${timestamp}</span>${message}</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // Slider Speed Vector Adjustment
+        function updateSpeed(val) {
+            document.getElementById('speed-val').innerText = val + '%';
+            sendCommand('V' + val);
+        }
+
+        // Toggle Actuator Matrix State
+        let states = {};
+        function toggleState(cmdKey, elementId) {
+            const btn = document.getElementById(elementId);
+            states[elementId] = !states[elementId];
+            
+            if(states[elementId]) {
+                btn.classList.add('active');
+                logEvent(`[CMD] Enabled: ${btn.innerText.trim()}`);
+                sendCommand(cmdKey + '1'); 
+            } else {
+                btn.classList.remove('active');
+                logEvent(`[CMD] Disabled: ${btn.innerText.trim()}`);
+                sendCommand(cmdKey + '0'); 
+            }
+        }
+
+        function setMode(modeName) {
+            logEvent(`[STRAT] Mode Switch -> ${modeName.toUpperCase()}`);
+        }
+
+        function triggerSOS() {
+            const sosBtn = document.getElementById('sos-btn');
+            sosBtn.classList.toggle('sos-active');
+            logEvent("⚠️ [CRIT] SOS INTERRUPT EMITTED SENSING ALL SYSTEM STOP!");
+            sendCommand('X'); 
+        }
+
+        // --- MOMENTARY DRIVE CONTROL LOGIC (PRESS TO MOVE, RELEASE TO STOP) ---
+        let activeDriveKey = null;
+
+        function startDrive(command) {
+            logEvent(`[DRIVE] Signal Active: Direction Vector -> ${command}`);
+            sendCommand(command);
+        }
+
+        function stopDrive() {
+            logEvent(`[DRIVE] Signal Released: Sending Stop Sequence`);
+            sendCommand('S');
+        }
+
+        // --- KEYBOARD BINDINGS MECHANICS (WASD / ARROWS WITH AUTO-STOP) ---
+        const keyMap = {
+            'w': { id: 'key-W', cmd: 'F', desc: 'Forward' },
+            'arrowup': { id: 'key-W', cmd: 'F', desc: 'Forward' },
+            'a': { id: 'key-A', cmd: 'L', desc: 'Turn Left' },
+            'arrowleft': { id: 'key-A', cmd: 'L', desc: 'Turn Left' },
+            's': { id: 'key-S', cmd: 'S', desc: 'Brake Halt' },
+            'd': { id: 'key-D', cmd: 'R', desc: 'Turn Right' },
+            'arrowright': { id: 'key-D', cmd: 'R', desc: 'Turn Right' },
+            'x': { id: 'key-X', cmd: 'B', desc: 'Reverse' },
+            'arrowdown': { id: 'key-X', cmd: 'B', desc: 'Reverse' }
+        };
+
+        window.addEventListener('keydown', (e) => {
+            const keyStr = e.key.toLowerCase();
+            if (keyMap[keyStr] && activeDriveKey !== keyStr) {
+                e.preventDefault();
+                
+                // Prevent duplicate signals firing while key is held down
+                activeDriveKey = keyStr; 
+                
+                const targetBtn = document.getElementById(keyMap[keyStr].id);
+                targetBtn.classList.add('active-key');
+                startDrive(keyMap[keyStr].cmd);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const keyStr = e.key.toLowerCase();
+            if (keyMap[keyStr]) {
+                activeDriveKey = null;
+                document.getElementById(keyMap[keyStr].id).classList.remove('active-key');
+                stopDrive();
+            }
+        });
+
+        // --- WEB BLUETOOTH SERIAL CONTROLLER (HC-05 READY) ---
+        let bluetoothDevice = null;
+        let txCharacteristic = null;
+
+        async function connectBluetooth() {
+            const btBtn = document.getElementById('bt-btn');
+            logEvent("[SYS] Initializing Bluetooth Pairing Sequence...");
+            
+            try {
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ namePrefix: 'HC' }, { namePrefix: 'SMART' }, { namePrefix: 'GUARDIAN' }],
+                    optionalServices: ['00001101-0000-1000-8000-00805f9b34fb'] 
+                });
+
+                logEvent(`[SYS] Attaching Link to Module: ${bluetoothDevice.name}`);
+                const server = await bluetoothDevice.gatt.connect();
+                const service = await server.getPrimaryService('00001101-0000-1000-8000-00805f9b34fb');
+                
+                const characteristics = await service.getCharacteristics();
+                txCharacteristic = characteristics[0]; 
+
+                logEvent("[SYS] Hardware Link Established. Telemetry Pipelines Nominal.");
+                btBtn.style.background = "var(--success-green)";
+                btBtn.style.borderColor = "var(--success-green)";
+                btBtn.style.color = "#fff";
+                btBtn.innerHTML = '<i class="fa-solid fa-link"></i> LINK ACTIVE';
+
+            } catch (error) {
+                logEvent("[WARN] Hardware Link Aborted. Activating Virtual Simulation Engine.");
+                btBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> SIMULATION RUN';
+                btBtn.style.borderColor = "var(--warning-orange)";
+                btBtn.style.color = "var(--warning-orange)";
+            }
+        }
+
+        function sendCommand(character) {
+            if (txCharacteristic) {
+                const encoder = new TextEncoder();
+                txCharacteristic.writeValue(encoder.encode(character))
+                .catch(err => console.log("Transmission error:", err));
+            }
+        }
+
+        // Mock Dynamic Telemetry Changes 
+        setInterval(() => {
+            let currentFront = Math.floor(Math.random() * (110 - 15) + 15);
+            const frontSpan = document.getElementById('dist-front');
+            const alertBox = document.getElementById('collision-alert');
+            const frontRow = document.getElementById('front-row');
+            
+            if(frontSpan) {
+                frontSpan.innerText = currentFront;
+                if(currentFront < 30) {
+                    alertBox.style.display = 'block';
+                    frontRow.style.color = 'var(--danger-red)';
+                } else {
+                    alertBox.style.display = 'none';
+                    frontRow.style.color = '#fff';
+                }
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
